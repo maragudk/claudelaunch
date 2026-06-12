@@ -12,6 +12,12 @@ type LaunchResult struct {
 	URL     string
 }
 
+// Agent describes a Claude Code agent available for selection.
+type Agent struct {
+	Name  string
+	Model string
+}
+
 func page(title string, body ...Node) Node {
 	return HTML5(HTML5Props{
 		Title:    title,
@@ -30,7 +36,7 @@ func page(title string, body ...Node) Node {
 }
 
 // IndexPage renders the launcher form, with an optional list of recently used names.
-func IndexPage(recentNames []string) Node {
+func IndexPage(recentNames []string, agents []Agent) Node {
 	return page("claudelaunch",
 		H1(Class("text-2xl font-bold text-gray-100 mb-6"), Text("claudelaunch")),
 		P(Class("text-gray-400 mb-6"), Text("Launch a persistent Claude Code session inside tmux.")),
@@ -47,6 +53,28 @@ func IndexPage(recentNames []string) Node {
 				Placeholder("my-session"),
 				Class("w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"),
 			),
+			Iff(len(agents) > 0, func() Node {
+				options := make([]Node, 0, len(agents)+1)
+				options = append(options, Option(Value(""), Text("No agent (default)")))
+				for _, a := range agents {
+					if a.Model != "" {
+						options = append(options, Option(Value(a.Name), Textf("%v (%v)", a.Name, a.Model)))
+					} else {
+						options = append(options, Option(Value(a.Name), Text(a.Name)))
+					}
+				}
+				return Div(Class("mt-4"),
+					Label(Class("block text-sm font-medium text-gray-300 mb-2"), For("agent"),
+						Text("Agent"),
+					),
+					Select(
+						Name("agent"),
+						ID("agent"),
+						Class("w-full px-3 py-2 bg-gray-800 border border-gray-700 rounded-md text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"),
+						Group(options),
+					),
+				)
+			}),
 			Button(Type("submit"),
 				Class("mt-4 w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md cursor-pointer transition-colors"),
 				Text("Launch"),

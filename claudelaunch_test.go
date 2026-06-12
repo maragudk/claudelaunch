@@ -70,6 +70,57 @@ func TestServer_Handler(t *testing.T) {
 		is.True(t, strings.Contains(res.Body.String(), "Recent sessions"))
 	})
 
+	t.Run("shows fabrik agents in the agent selector, with model when set", func(t *testing.T) {
+		s := newTestServer()
+
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		res := httptest.NewRecorder()
+		s.Handler().ServeHTTP(res, req)
+
+		is.Equal(t, http.StatusOK, res.Code)
+		is.True(t, strings.Contains(res.Body.String(), "fabrik:lead"))
+		is.True(t, strings.Contains(res.Body.String(), "fabrik:builder (opus)"))
+		is.True(t, strings.Contains(res.Body.String(), "No agent (default)"))
+	})
+
+	t.Run("does not show agents from plugins other than fabrik, even sympathetic ones", func(t *testing.T) {
+		s := newTestServer()
+
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		res := httptest.NewRecorder()
+		s.Handler().ServeHTTP(res, req)
+
+		is.Equal(t, http.StatusOK, res.Code)
+		is.True(t, !strings.Contains(res.Body.String(), "napper"))
+	})
+
+	t.Run("index page has no agent selector when the plugins dir does not exist", func(t *testing.T) {
+		s := newTestServer()
+		s.PluginsDir = "testdata/no-such-dir"
+
+		req := httptest.NewRequest(http.MethodGet, "/", nil)
+		res := httptest.NewRecorder()
+		s.Handler().ServeHTTP(res, req)
+
+		is.Equal(t, http.StatusOK, res.Code)
+		is.True(t, !strings.Contains(res.Body.String(), "No agent (default)"))
+	})
+
+	t.Run("returns error page when agent name contains shell sparkles", func(t *testing.T) {
+		s := newTestServer()
+
+		form := url.Values{}
+		form.Set("name", "my-session")
+		form.Set("agent", "fabrik:lead; rm -rf /")
+		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(form.Encode()))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		res := httptest.NewRecorder()
+		s.Handler().ServeHTTP(res, req)
+
+		is.Equal(t, http.StatusOK, res.Code)
+		is.True(t, strings.Contains(res.Body.String(), "agent name is invalid"))
+	})
+
 	t.Run("index page has no recent section when list is empty", func(t *testing.T) {
 		s := newTestServer()
 
@@ -84,7 +135,8 @@ func TestServer_Handler(t *testing.T) {
 
 func newTestServer() *claudelaunch.Server {
 	return &claudelaunch.Server{
-		Log: slog.Default(),
+		Log:        slog.Default(),
+		PluginsDir: "testdata/plugins",
 	}
 }
 

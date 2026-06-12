@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "plugins": {
+    "fabrik@maragu": [
+      {
+        "scope": "user",
+        "installPath": "testdata/plugins/cache/maragu/fabrik/9.9.9",
+        "version": "9.9.9"
+      }
+    ],
+    "lounge@other": [
+      {
+        "scope": "user",
+        "installPath": "testdata/plugins/cache/other/lounge/1.0.0",
+        "version": "1.0.0"
+      }
+    ]
+  }
+}
